@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VISUAL VAULT - 顶级影像展厅</title>
+<style>
+  /* --- 基础重置 --- */
+  body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: #ffffff; color: #111;
+    height: 100vh; overflow: hidden; display: flex; align-items: center; position: relative;
+    user-select: none;
+  }
+
+  /* --- 流光电磁波背景 --- */
+  .bg-waves { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; overflow: hidden; background: #fdfdfd; }
+  .wave {
+    position: absolute; width: 200%; height: 100%; top: -50%; left: -50%;
+    background: radial-gradient(circle at 50% 50%, rgba(0, 102, 255, 0.03) 0%, transparent 70%);
+    border: 1px solid rgba(0, 0, 0, 0.02); border-radius: 43% 45% 40% 46%;
+    animation: wave-move 15s infinite linear; transform-origin: 50% 50%;
+  }
+  .wave:nth-child(2) { animation-duration: 12s; border-color: rgba(100, 100, 100, 0.04); border-radius: 40% 43% 45% 40%; animation-delay: -2s; }
+  .wave:nth-child(3) { animation-duration: 18s; background: radial-gradient(circle at 70% 30%, rgba(0, 0, 0, 0.02) 0%, transparent 60%); border-color: rgba(0, 0, 0, 0.02); animation-delay: -5s; }
+  .glow-line { position: absolute; width: 100%; height: 2px; background: linear-gradient(90deg, transparent, rgba(0, 123, 255, 0.1), transparent); animation: flow-light 8s infinite linear; top: 30%; }
+  .glow-line:nth-child(5) { top: 70%; animation-delay: -4s; animation-duration: 12s; }
+
+  @keyframes wave-move { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes flow-light { 0% { transform: translateX(-100%); opacity: 0; } 50% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
+
+  /* --- 首页主画廊 --- */
+  .horizontal-gallery {
+    display: flex; align-items: center; gap: 60px; padding: 0 10vw;
+    width: 100vw; height: 100vh; overflow-x: auto;
+    -ms-overflow-style: none; scrollbar-width: none; cursor: grab; z-index: 1;
+  }
+  .horizontal-gallery::-webkit-scrollbar { display: none; }
+
+  /* --- 标题与分类 --- */
+  .hero-section { flex: 0 0 auto; padding-right: 100px; }
+  .hero-section h1 {
+    font-size: 6.5rem; font-weight: 900; line-height: 0.9; margin: 0; letter-spacing: -3px;
+    background: linear-gradient(135deg, #000 30%, #555 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-section p { margin-top: 15px; font-size: 1.2rem; color: #888; letter-spacing: 5px; text-transform: uppercase; }
+  
+  .category-divider { flex: 0 0 auto; }
+  .category-divider h2 { font-size: 3rem; font-weight: 200; color: #ccc; writing-mode: vertical-lr; transform: rotate(180deg); letter-spacing: 12px; }
+
+  /* --- 首页卡片 --- */
+  .card {
+    flex: 0 0 340px; height: 520px;
+    background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.8); border-radius: 30px; padding: 24px;
+    display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,0.03);
+    transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .card:hover { transform: scale(1.03) translateY(-10px); background: rgba(255, 255, 255, 0.95); box-shadow: 0 30px 60px rgba(0,0,0,0.08); }
+
+  .card-img-wrapper {
+    width: 100%; flex: 1; background: #f8f9fa; border-radius: 20px; margin-bottom: 25px;
+    display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;
+  }
+  .card img { width: 85%; height: 85%; object-fit: contain; transition: transform 0.8s ease; pointer-events: none; }
+  .card:hover img { transform: scale(1.08) rotate(1deg); }
+
+  .preview-btn {
+    position: absolute; bottom: 20px; background: #000; color: #fff;
+    padding: 12px 35px; border-radius: 40px; font-size: 0.9rem; font-weight: 600;
+    opacity: 0; transform: translateY(20px); transition: all 0.4s ease;
+  }
+  .card:hover .preview-btn { opacity: 1; transform: translateY(0); }
+
+  .card-info h3 { margin: 0; font-size: 1.5rem; font-weight: 700; }
+  .card-info p { margin: 8px 0 0; font-size: 0.85rem; color: #999; text-transform: uppercase; letter-spacing: 2px; }
+
+  /* --- 详情页内层画廊 --- */
+  .detail-modal {
+    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(245, 245, 245, 0.95); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    z-index: 1000; flex-direction: column; justify-content: center;
+    opacity: 0; transition: opacity 0.4s ease;
+  }
+  .detail-modal.active { display: flex; opacity: 1; }
+  
+  .close-btn {
+    position: absolute; top: 40px; right: 50px; font-size: 30px; width: 60px; height: 60px;
+    background: #000; color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,0.2); transition: 0.3s; z-index: 1001;
+  }
+  .close-btn:hover { transform: scale(1.1) rotate(90deg); }
+
+  .detail-gallery {
+    display: flex; align-items: center; gap: 40px; 
+    /* 【修复关键1】：只保留左侧的 padding，彻底废弃右侧 padding，避开浏览器 Bug */
+    padding-left: 20vw; padding-right: 0;
+    width: 100vw; height: 100%; overflow-x: auto;
+    -ms-overflow-style: none; scrollbar-width: none; cursor: grab;
+  }
+  .detail-gallery::-webkit-scrollbar { display: none; }
+  
+  /* 内层画廊相框 */
+  .detail-item {
+    flex: 0 0 clamp(300px, 45vw, 700px); height: 65vh;
+    background: #fff; border-radius: 24px; padding: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.06);
+    display: flex; align-items: center; justify-content: center;
+    cursor: zoom-in; transition: transform 0.3s ease, box-shadow 0.3s ease;
+    border: 1px solid rgba(0,0,0,0.03);
+    opacity: 0; transform: scale(0.9); animation: pop-in 0.5s forwards;
+  }
+  @keyframes pop-in { to { opacity: 1; transform: scale(1); } }
+
+  .detail-item:hover { transform: translateY(-5px); box-shadow: 0 30px 60px rgba(0,0,0,0.12); }
+  .detail-item img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+
+  /* --- 全屏放大镜 (Lightbox) --- */
+  .lightbox {
+    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.98); z-index: 2000;
+    align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.3s ease; cursor: zoom-out;
+  }
+  .lightbox.active { display: flex; opacity: 1; }
+  .lightbox img {
+    max-width: 95vw; max-height: 95vh; object-fit: contain;
+    transform: scale(0.8); transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .lightbox.active img { transform: scale(1); }
+</style>
+</head>
+<body>
+
+<div class="bg-waves">
+  <div class="wave"></div><div class="wave"></div><div class="wave"></div>
+  <div class="glow-line"></div><div class="glow-line"></div>
+</div>
+
+<div class="horizontal-gallery" id="mainGallery">
+  <div class="hero-section">
+    <h1>VISUAL<br>VAULT</h1>
+    <p>Aesthetic Product Gallery</p>
+  </div>
+
+  <div class="category-divider"><h2>LINKFOX</h2></div>
+  
+  <div class="card" data-folder="details/切蛋/">
+    <div class="card-img-wrapper"><img src="images/切蛋.jpg" alt="切蛋"><div class="preview-btn">View Gallery</div></div>
+    <div class="card-info"><h3>切蛋 (L)</h3><p>Kitchen Tool</p></div>
+  </div>
+  <div class="card" data-folder="details/手套/">
+    <div class="card-img-wrapper"><img src="images/手套.jpg" alt="手套"><div class="preview-btn">View Gallery</div></div>
+    <div class="card-info"><h3>手套 (L)</h3><p>Protective Wear</p></div>
+  </div>
+  <div class="card" data-folder="details/水果签/">
+    <div class="card-img-wrapper"><img src="images/水果签.jpg" alt="水果签"><div class="preview-btn">View Gallery</div></div>
+    <div class="card-info"><h3>水果签 (L)</h3><p>Party Accessory</p></div>
+  </div>
+
+  <div class="category-divider"><h2>GEMINI</h2></div>
+
+  <div class="card" data-folder="details/螺丝套装/">
+    <div class="card-img-wrapper"><img src="images/螺丝套装.jpg" alt="螺丝套装"><div class="preview-btn">View Gallery</div></div>
+    <div class="card-info"><h3>螺丝套装 (G)</h3><p>Hardware</p></div>
+  </div>
+  <div class="card" data-folder="details/包线管/">
+    <div class="card-img-wrapper"><img src="images/包线管.jpg" alt="包线管"><div class="preview-btn">View Gallery</div></div>
+    <div class="card-info"><h3>包线管 (G)</h3><p>Cable Management</p></div>
+  </div>
+  <div class="card" data-folder="details/粉刺针/">
+    <div class="card-img-wrapper"><img src="images/粉刺针.jpg" alt="粉刺针"><div class="preview-btn">View Gallery</div></div>
+    <div class="card-info"><h3>粉刺针 (G)</h3><p>Beauty Tool</p></div>
+  </div>
+
+  <div class="category-divider"><h2>GPT_LAB</h2></div>
+
+  <div class="card" data-folder="details/鱼缸/">
+    <div class="card-img-wrapper"><img src="images/鱼缸.jpg" alt="鱼缸"><div class="preview-btn">View Gallery</div></div>
+    <div class="card-info"><h3>鱼缸 (I)</h3><p>Aquarium</p></div>
+  </div>
+  <div class="card" data-folder="details/耳塞/">
+    <div class="card-img-wrapper"><img src="images/耳塞.jpg" alt="耳塞"><div class="preview-btn">View Gallery</div></div>
+    <div class="card-info"><h3>耳塞 (I)</h3><p>Sleep Aid</p></div>
+  </div>
+  <div class="card" data-folder="details/防尘塞/">
+    <div class="card-img-wrapper"><img src="images/防尘塞.jpg" alt="防尘塞"><div class="preview-btn">View Gallery</div></div>
+    <div class="card-info"><h3>防尘塞 (I)</h3><p>Tech Accessory</p></div>
+  </div>
+  <div class="card" data-folder="details/刮板/">
+    <div class="card-img-wrapper"><img src="images/刮板.jpg" alt="刮板"><div class="preview-btn">View Gallery</div></div>
+    <div class="card-info"><h3>刮板 (I)</h3><p>Multi-purpose</p></div>
+  </div>
+
+  <div style="flex: 0 0 10vw;"></div>
+</div>
+
+<div class="detail-modal" id="detailModal">
+  <div class="close-btn" onclick="closeDetails()">&times;</div>
+  <div class="detail-gallery" id="detailGallery">
+    </div>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <img id="lightboxImg" src="" alt="Enlarged Visual">
+</div>
+
+<script>
+  /* =========================================================
+     核心引擎：实时动态边界运算
+  ========================================================= */
+  let targetScroll = 0;
+  let currentScroll = 0;
+  let activeGallery = document.getElementById('mainGallery'); 
+  let isLightboxOpen = false;
+
+  function renderLoop() {
+    if (activeGallery) {
+      const maxScroll = Math.max(0, activeGallery.scrollWidth - activeGallery.clientWidth);
+      
+      if (targetScroll > maxScroll) targetScroll = maxScroll;
+      if (targetScroll < 0) targetScroll = 0;
+
+      currentScroll += (targetScroll - currentScroll) * 0.08;
+      activeGallery.scrollLeft = currentScroll;
+    }
+    requestAnimationFrame(renderLoop);
+  }
+  requestAnimationFrame(renderLoop);
+
+  /* --- 控制器 --- */
+  window.addEventListener('wheel', (evt) => {
+    if (isLightboxOpen || !activeGallery) return;
+    evt.preventDefault();
+    targetScroll += evt.deltaY * 2.5; 
+  }, { passive: false });
+
+  let isDown = false;
+  let startX = 0;
+  let startTargetScroll = 0;
+
+  window.addEventListener('mousedown', (e) => {
+    if (isLightboxOpen || !activeGallery) return;
+    if (e.target.closest('.close-btn')) return; 
+    
+    isDown = true;
+    startX = e.pageX;
+    startTargetScroll = targetScroll;
+    activeGallery.style.cursor = 'grabbing';
+
+    const item = e.target.closest('.card') || e.target.closest('.detail-item');
+    if (item) item.setAttribute('data-down-x', e.clientX);
+  });
+
+  window.addEventListener('mouseup', (e) => {
+    isDown = false;
+    if (activeGallery) activeGallery.style.cursor = 'grab';
+
+    const item = e.target.closest('.card') || e.target.closest('.detail-item');
+    if (item) {
+      const downX = parseFloat(item.getAttribute('data-down-x'));
+      if (Math.abs(downX - e.clientX) < 5) {
+        if (item.classList.contains('card')) {
+          openDetails(item.getAttribute('data-folder'));
+        } else if (item.classList.contains('detail-item')) {
+          openLightbox(item.querySelector('img').src);
+        }
+      }
+    }
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!isDown || !activeGallery) return;
+    e.preventDefault();
+    const walk = (e.pageX - startX) * 2; 
+    targetScroll = startTargetScroll - walk;
+  });
+
+  window.addEventListener('dragstart', e => {
+    if (e.target.tagName === 'IMG') e.preventDefault();
+  });
+
+  /* =========================================================
+     魔法探测算法 + 【隐形墙修复】
+  ========================================================= */
+  function openDetails(folderPath) {
+    const galleryDOM = document.getElementById('detailGallery');
+    galleryDOM.innerHTML = ''; 
+    
+    // 【修复关键2】：在这里直接扔进去一个隐形的空气墙，永远排在所有图片的最后面
+    let invisibleWall = document.createElement('div');
+    invisibleWall.style.flex = '0 0 20vw';  // 对应左侧 padding 的宽度，确保左右对称居中
+    invisibleWall.style.order = '9999';     // 9999 保证它永远在队伍的最末尾
+    galleryDOM.appendChild(invisibleWall);
+    
+    const maxImagesToTry = 30; 
+    
+    for (let i = 1; i <= maxImagesToTry; i++) {
+      let img = new Image();
+      img.src = folderPath + i + '.jpg';
+      
+      img.onload = function() {
+        let div = document.createElement('div');
+        div.className = 'detail-item';
+        div.style.order = i; 
+        div.style.animationDelay = (i * 0.05) + 's'; 
+        div.innerHTML = `<img src="${this.src}">`;
+        galleryDOM.appendChild(div);
+      };
+      img.onerror = function() {}; 
+    }
+
+    activeGallery = galleryDOM;
+    targetScroll = 0;
+    currentScroll = 0;
+
+    const modal = document.getElementById('detailModal');
+    modal.style.display = 'flex';
+    setTimeout(() => modal.classList.add('active'), 10);
+  }
+
+  /* --- 关闭功能 --- */
+  function closeDetails() {
+    const modal = document.getElementById('detailModal');
+    modal.classList.remove('active');
+    setTimeout(() => {
+      modal.style.display = 'none';
+      document.getElementById('detailGallery').innerHTML = ''; 
+    }, 400);
+
+    activeGallery = document.getElementById('mainGallery');
+    targetScroll = activeGallery.scrollLeft;
+    currentScroll = activeGallery.scrollLeft;
+  }
+
+  function openLightbox(src) {
+    isLightboxOpen = true;
+    const lb = document.getElementById('lightbox');
+    document.getElementById('lightboxImg').src = src;
+    lb.style.display = 'flex';
+    setTimeout(() => lb.classList.add('active'), 10);
+  }
+
+  function closeLightbox() {
+    const lb = document.getElementById('lightbox');
+    lb.classList.remove('active');
+    setTimeout(() => {
+      lb.style.display = 'none';
+      isLightboxOpen = false;
+    }, 300);
+  }
+</script>
+
+</body>
+</html>
